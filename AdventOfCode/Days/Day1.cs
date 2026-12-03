@@ -11,84 +11,61 @@ namespace AdventOfCode.Days
 
         protected override string SolveOneStar(IEnumerable<string> lines)
         {
-            var zeroes = 0;
-            var position = 50;
+            var idCounts = GetIdCounts(lines);
 
-            foreach (var line in lines)
+            var topThreeIds = idCounts
+                .OrderByDescending(id => id.Value)
+                .Take(3)
+                .Select(id => id.Key);
+
+            var result = 1;
+
+            foreach (var id in topThreeIds)
             {
-                var clockwiseMoveAmount = GetClockwiseMoveAmount(line);
-                position += clockwiseMoveAmount;
-
-                var isOnZero = position % 100 == 0;
-
-                if (isOnZero)
-                {
-                    zeroes++;
-                }
+                result *= id;
             }
 
-            return zeroes.ToString();
+            return result.ToString();
         }
 
         protected override string SolveTwoStar(IEnumerable<string> lines)
         {
-            var zeroPasses = 0;
-            var position = 50;
+            var idCounts = GetIdCounts(lines);
+
+            var topThreeIds = idCounts
+                .OrderBy(id => id.Value)
+                .Take(3)
+                .Select(id => id.Key);
+
+            var result = 1;
+
+            foreach (var id in topThreeIds)
+            {
+                result *= id;
+            }
+
+            return result.ToString();
+        }
+
+        private Dictionary<int, int> GetIdCounts(IEnumerable<string> lines)
+        {
+            var idCounts = new Dictionary<int, int>();
 
             foreach (var line in lines)
             {
-                var clockwiseMoveAmount = GetClockwiseMoveAmount(line);
+                int.TryParse(line, out var id);
 
-                var fullCircles = clockwiseMoveAmount / 100;
-
-                clockwiseMoveAmount -= fullCircles * 100;
-
-                var newPosition = position + clockwiseMoveAmount;
-
-                if (fullCircles < 0)
+                if (idCounts.ContainsKey(id))
                 {
-                    fullCircles *= -1;
+                    idCounts[id]++;
                 }
-
-                zeroPasses += fullCircles;
-
-                if (position != 0)
+                else
                 {
-                    if (newPosition >= 100 || newPosition <= 0)
-                    {
-                        zeroPasses++;
-                    }
+                    idCounts.Add(id, 1);
                 }
-
-                if (newPosition >= 100)
-                {
-                    newPosition -= 100;
-                }
-
-                if (newPosition < 0)
-                {
-                    newPosition += 100;
-                }
-
-                position = newPosition;
             }
 
-            return zeroPasses.ToString();
-        }
-
-        private int GetClockwiseMoveAmount(string line)
-        {
-            var moveString = line[1..];
-            int.TryParse(moveString, out var moveAmount);
-
-            var moveDirectionString = line[..1];
-
-            if (moveDirectionString == "L")
-            {
-                moveAmount *= -1;
-            }
-
-            return moveAmount;
+            return idCounts;
         }
     }
 }

@@ -1,5 +1,4 @@
-﻿using System.Text;
-using AdventOfCode.Enums;
+﻿using AdventOfCode.Enums;
 using AdventOfCode.Helpers;
 
 namespace AdventOfCode.Days
@@ -8,83 +7,188 @@ namespace AdventOfCode.Days
     {
         public override DayEnum Day => DayEnum.Day3;
 
+        private int PlantationSize;
+        const char Tree = '#';
+
         public Day3(IFileHelper fileHelper) : base(fileHelper) { }
 
         protected override string SolveOneStar(IEnumerable<string> lines)
         {
-            long totalJoltage = 0;
-
-            foreach (var line in lines)
-            {
-                totalJoltage += GetMaximumJoltage(line, 2);
-            }
-
-            return totalJoltage.ToString();
+            var squares = GetSquareCount(lines.ToArray());
+            return squares.ToString();
         }
 
         protected override string SolveTwoStar(IEnumerable<string> lines)
         {
-            long totalJoltage = 0;
-
-            foreach (var line in lines)
-            {
-                totalJoltage += GetMaximumJoltage(line, 12);
-            }
-
-            return totalJoltage.ToString();
+            var squares = GetRotatedSquareCount(lines.ToArray());
+            return squares.ToString();
         }
 
-        private long GetMaximumJoltage(string batteryBank, int batteryCount)
+        private int GetSquareCount(string[] lines)
         {
-            var batteries = batteryBank.ToCharArray();
+            // Assumption: All lines are same length
+            PlantationSize = Math.Min(lines.Count(), lines.First().Length);
 
-            var activatedBatteryIndexes = new int[batteryCount];
+            var treeCount = 0;
 
-            for (int i = 0; i < batteryCount; i++)
+            for (int x = 0; x <= lines.First().Length - 1; x++)
             {
-                int? previousBatteryIndex = i == 0 ? null : activatedBatteryIndexes[i - 1];
-
-                var batteriesToConsider = i == 0 ?
-                    batteries :
-                    batteryBank.Substring(activatedBatteryIndexes[i - 1] + 1).ToCharArray();
-
-                for (int x = 9; x >= 1; x--)
+                for (int y = 0; y <= lines.Count() - 1; y++)
                 {
-                    var firstIndex = GetFirstIndex(x, batteriesToConsider);
-
-                    if (firstIndex > -1 && firstIndex < batteriesToConsider.Length - batteryCount + i + 1)
-                    {
-                        activatedBatteryIndexes[i] = i == 0 ? firstIndex : firstIndex + previousBatteryIndex.Value + 1;
-                        break;
-                    }
+                    treeCount += GetTreeSquareCount(lines, x, y);
                 }
             }
 
-            var maximumJoltageStringBuilder = new StringBuilder();
-
-            foreach (var activatedBatteryIndex in activatedBatteryIndexes)
-            {
-                maximumJoltageStringBuilder.Append(batteries[activatedBatteryIndex]);
-            }
-
-            long.TryParse(maximumJoltageStringBuilder.ToString(), out var maximumJoltage);
-
-            //Console.WriteLine(maximumJoltage);
-            return maximumJoltage;
+            return treeCount;
         }
 
-        private int GetFirstIndex(int value, char[] batteries)
+        private int GetRotatedSquareCount(string[] lines)
         {
-            if (value < 0 || value > 9)
+            // Assumption: All lines are same length
+            PlantationSize = Math.Min(lines.Count(), lines.First().Length);
+
+            var squares = new List<IList<(int, int)>>();
+
+            for (int x = 0; x <= lines.First().Length - 1; x++)
             {
-                throw new ArgumentOutOfRangeException("Battery value must be 0-9");
+                for (int y = 0; y <= lines.Count() - 1; y++)
+                {
+                    AddRotatedTreeSquares(lines, x, y, squares);
+                }
             }
 
-            var valueCharacter = value.ToString()[0];
+            return squares.Count();
+        }
 
-            var firstIndex = batteries.ToList().IndexOf(valueCharacter);
+        private int GetTreeSquareCount(string[] lines, int x, int y)
+        {
+            if (lines[x][y] != Tree)
+            {
+                return 0;
+            }
 
-            return firstIndex;
+            var maximumSquareSize = PlantationSize - Math.Max(x, y);
+            var treeSquareCount = 0;
+
+            for (var i = 1; i <= maximumSquareSize - 1; i++)
+            {
+                if (lines[x][y + i] == Tree &&
+                    lines[x + i][y] == Tree &&
+                    lines[x + i][y + i] == Tree)
+                {
+                    treeSquareCount++;
+                }
+            }
+
+            return treeSquareCount;
+        }
+
+        private int AddRotatedTreeSquares(string[] lines, int x, int y, IList<IList<(int, int)>> squares)
+        {
+            if (lines[x][y] != Tree)
+            {
+                return 0;
+            }
+
+            var maximumSquareSize = PlantationSize - Math.Max(x, y);
+            var treeSquareCount = 0;
+
+            for (var firstOffset = 0; firstOffset <= PlantationSize - x - 1; firstOffset++)
+            {
+                for (var secondOffset = 0; secondOffset <= PlantationSize - y - 1; secondOffset++)
+                {
+                    if (firstOffset == 0 && secondOffset == 0)
+                    {
+                        continue;
+                    }
+
+                    var squareCoordinates = GetSquareCoordinates(x, y, firstOffset, secondOffset);
+
+                    if (!CoordinatesAreAllTrees(lines, squareCoordinates))
+                    {
+                        continue;
+                    }
+
+                    var sortedCoordinates = squareCoordinates.Order().ToList();
+                    if (CoordinatesAlreadyAdded(squares, sortedCoordinates))
+                    {
+                        continue;
+                    }
+
+                    squares.Add(sortedCoordinates);
+                }
+            }
+
+            return treeSquareCount;
+        }
+
+        private IList<(int, int)> GetSquareCoordinates(int initialX, int initialY, int firstOffset, int secondOffset)
+        {
+            var coordinates = new List<(int, int)>();
+
+            var x = initialX;
+            var y = initialY;
+
+            coordinates.Add((x, y));
+
+            x += firstOffset;
+            y += secondOffset;
+
+            coordinates.Add((x, y));
+
+            x -= secondOffset;
+            y += firstOffset;
+
+            coordinates.Add((x, y));
+
+            x -= firstOffset;
+            y -= secondOffset;
+
+            coordinates.Add((x, y));
+
+            return coordinates;
+        }
+
+        private bool CoordinatesAreAllTrees(string[] lines, IEnumerable<(int, int)> squareCoordinates)
+        {
+            foreach (var (xCoordinate, yCoordinate) in squareCoordinates)
+            {
+                if (xCoordinate >= PlantationSize ||
+                    yCoordinate >= PlantationSize ||
+                    xCoordinate < 0 ||
+                    yCoordinate < 0)
+                {
+                    return false;
+                }
+
+                if (lines[xCoordinate][yCoordinate] != Tree)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private bool CoordinatesAlreadyAdded(IEnumerable<IList<(int, int)>> existingCoordinates, IList<(int, int)> newCoordinates)
+        {
+            return existingCoordinates.Any(x => CoordinatesMatch(x, newCoordinates));
+        }
+
+        private bool CoordinatesMatch(IList<(int, int)> existingCoordinates, IList<(int, int)> newCoordinates)
+        {
+            for (int i = 0; i <= existingCoordinates.Count - 1; i++)
+            {
+                var (existingX, existingY) = existingCoordinates[i];
+                var (newX, newY) = newCoordinates[i];
+
+                if (existingX != newX || existingY != newY)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
     }
 }

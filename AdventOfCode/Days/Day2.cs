@@ -11,113 +11,81 @@ namespace AdventOfCode.Days
 
         protected override string SolveOneStar(IEnumerable<string> lines)
         {
-            var ranges = GetRanges(lines.First());
+            var program = lines.First();
+            var instructions = program.ToCharArray();
 
-            long invalidIdTotal = 0;
+            var distance = CalculateDistance(instructions);
 
-            foreach (var (start, end) in ranges)
-            {
-                invalidIdTotal += GetInvalidIdTotal(start, end, false);
-            }
-
-            return invalidIdTotal.ToString();
+            return distance.ToString();
         }
 
         protected override string SolveTwoStar(IEnumerable<string> lines)
         {
-            var ranges = GetRanges(lines.First());
+            var program = lines.First();
+            var optimisedProgram = GetOptimisedProgram(program);
 
-            long invalidIdTotal = 0;
+            var distance = CalculateDistance(optimisedProgram);
 
-            foreach (var (start, end) in ranges)
-            {
-                invalidIdTotal += GetInvalidIdTotal(start, end, true);
-            }
-
-            return invalidIdTotal.ToString();
+            return distance.ToString();
         }
 
-        private IEnumerable<(long, long)> GetRanges(string line)
+        private int CalculateDistance(IEnumerable<char> instructions)
         {
-            var ranges = new List<(long, long)>();
-            var rangeStrings = line.Split(',');
+            var totalDistance = 0;
+            var currentPosition = 1;
 
-            foreach (var rangeString in rangeStrings)
+            foreach (var instruction in instructions)
             {
-                var startAndEndStrings = rangeString.Split('-');
+                var nextPositon = Position(instruction);
 
-                long.TryParse(startAndEndStrings[0], out var startValue);
-                long.TryParse(startAndEndStrings[1], out var endValue);
-
-                ranges.Add((startValue, endValue));
-            }
-
-            return ranges;
-        }
-
-        private long GetInvalidIdTotal(long start, long end, bool checkMultiplePartIds)
-        {
-            long invalidIdTotal = 0;
-
-            for (var i = start; i <= end; i++)
-            {
-                if (IsFakeId(i, checkMultiplePartIds))
+                if (currentPosition >= nextPositon)
                 {
-                    invalidIdTotal += i;
-                }
-            }
-
-            return invalidIdTotal;
-        }
-
-        private bool IsFakeId(long value, bool checkMultiplePartIds)
-        {
-            if (!checkMultiplePartIds)
-            {
-                var splitValues = SplitValues(value, 2);
-            }
-
-            var maximumSplitCount = checkMultiplePartIds ? value.ToString().Length : 2;
-
-            for (var i = 2; i <= maximumSplitCount; i++)
-            {
-                var splitValues = SplitValues(value, i);
-
-                if (splitValues == null)
-                {
-                    continue;
+                    currentPosition -= 6;
                 }
 
-                if (splitValues.Distinct().Count() == 1)
-                {
-                    return true;
-                }
+                totalDistance += nextPositon - currentPosition;
+                currentPosition = nextPositon;
             }
 
-            return false;
+            return totalDistance;
         }
 
-        private IEnumerable<string>? SplitValues(long value, int parts)
+        private IEnumerable<char> GetOptimisedProgram(string program)
         {
-            var stringValue = value.ToString();
+            // We could do something smart with finding the next highest unused, but let's just hardcode it
+            var instructions = program
+                .ToCharArray()
+                .OrderBy(i => GetSortIndex(i));
 
-            if (stringValue.Length % parts != 0)
+            return instructions;
+        }
+
+        private int Position(char input)
+        {
+            return input switch
             {
-                return null;
-            }
+                'r' => 1,
+                'o' => 2,
+                'y' => 3,
+                'g' => 4,
+                'b' => 5,
+                'v' => 6,
+                _ => throw new NotImplementedException()
+            };
+        }
 
-            var splitLength = stringValue.Length / parts;
-
-            var substrings = new List<string>();
-
-            for (int i = 0; i < parts; i++)
+        private int GetSortIndex(char input)
+        {
+            return input switch
             {
-                var startPosition = i * splitLength;
-
-                substrings.Add(stringValue.Substring(startPosition, splitLength));
-            }
-
-            return substrings;
+                'r' => 1,
+                'o' => 6,
+                'y' => 5,
+                'g' => 4,
+                'b' => 3,
+                'v' => 2,
+                _ => throw new NotImplementedException()
+            };
         }
     }
 }

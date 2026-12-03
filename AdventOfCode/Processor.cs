@@ -5,7 +5,7 @@ namespace AdventOfCode
 {
     public class Processor : IProcessor
     {
-        private const DayEnum Day = DayEnum.Day4;
+        private const DayEnum Day = DayEnum.Day3;
 
         private readonly IDayFactory _factory;
 
