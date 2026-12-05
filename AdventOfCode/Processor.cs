@@ -5,7 +5,7 @@ namespace AdventOfCode
 {
     public class Processor : IProcessor
     {
-        private const DayEnum Day = DayEnum.Day3;
+        private const DayEnum Day = DayEnum.Day5;
 
         private readonly IDayFactory _factory;
 
@@ -16,7 +16,14 @@ namespace AdventOfCode
 
         public void Process()
         {
-            ProcessDay(Day);
+            try
+            {
+                ProcessDay(Day);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
         }
 
         private void ProcessDay(DayEnum dayEnum)

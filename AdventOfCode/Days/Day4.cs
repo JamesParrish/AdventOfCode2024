@@ -13,82 +13,95 @@ namespace AdventOfCode.Days
 
         protected override string SolveOneStar(IEnumerable<string> lines)
         {
-            rows = lines.ToArray();
-            var totalAccessibleNodes = GetAccessibleNodeCount(false);
+            var totalAccessibleNodes = GetTotalInstructionCount(lines);
             return totalAccessibleNodes.ToString();
         }
 
         protected override string SolveTwoStar(IEnumerable<string> lines)
         {
-            rows = lines.ToArray();
-            var totalAccessibleNodes = GetAccessibleNodeCount(false);
+            var totalAccessibleNodes = GetTotalInstructionCount(lines);
             return totalAccessibleNodes.ToString();
         }
 
-        private int GetAccessibleNodeCount(bool removeRolls)
+        private int GetTotalInstructionCount(IEnumerable<string> lines)
         {
-            var totalAccessibleNodes = 0;
+            var totalInstructionCount = 0;
 
-            for (var x = 0; x < rows.Length; x++)
+            foreach (var line in lines)
             {
-                for (var y = 0; y < rows.First().Length; y++)
-                {
-                    if (rows[x][y] == '.')
-                    {
-                        continue;
-                    }
-
-                    var isAccessible = IsRowAccessible(x, y);
-
-                    if (isAccessible)
-                    {
-                        totalAccessibleNodes++;
-                    }
-                }
+                var lineInstructionCount = GetLineInstructionCount(line);
+                totalInstructionCount += lineInstructionCount;
             }
 
-            return totalAccessibleNodes;
+            return totalInstructionCount;
         }
 
-        private bool IsRowAccessible(int x, int y)
+        private int GetLineInstructionCount(string line)
         {
-            //var above = rows[x - 1][y];
-            //var below = rows[x + 1][y];
-            //var left = rows[x][y - 1];
-            //var right = rows[x][y + 1];
+            var distinctCharacters = GetDistinctCharacterCount(line);
 
-            //var isAccesible = above == '.' ||
-            //    below == '.' ||
-            //    left == '.' ||
-            //    right == '.';
-
-            var adjacentRollCount = 0;
-
-            for (var i = -1; i <= 1; i++)
+            if (distinctCharacters == 1)
             {
-                for (var j = -1; j <= 1; j++)
+                return 1;
+            }
+
+            if (distinctCharacters == 2 && line.Contains('?'))
+            {
+                return 1;
+            }
+
+            for (var instructionLength = distinctCharacters - 1; instructionLength <= line.Length - 1; instructionLength++)
+            {
+                var instructionCharacters = new char?[instructionLength];
+
+                for (var i = 0; i <= line.Length - 1; i++)
                 {
-                    if (i == 0 && j == 0)
+                    if (line[i] == '?')
                     {
+                        if (i == line.Length - 1)
+                        {
+                            return instructionLength;
+                        }
+
                         continue;
                     }
 
-                    var x2 = x + i;
-                    var y2 = y + j;
+                    var characterPosition = (i + 1) % instructionLength;
 
-                    if (x2 < 0 || x2 > rows.Length - 1 || y2 < 0 || y2 > rows.First().Length - 1)
+                    characterPosition = characterPosition == 0 ? instructionLength : characterPosition;
+
+                    if (instructionCharacters[characterPosition - 1] == null)
                     {
+                        instructionCharacters[characterPosition - 1] = line[i];
+
+                        if (i == line.Length - 1)
+                        {
+                            return instructionLength;
+                        }
+
                         continue;
                     }
 
-                    if (rows[x2][y2] == '@')
+                    if (instructionCharacters[characterPosition - 1] != line[i])
                     {
-                        adjacentRollCount++;
+                        break;
+                    }
+
+                    if (i == line.Length - 1)
+                    {
+                        return instructionLength;
                     }
                 }
             }
 
-            return adjacentRollCount < 4;
+            return line.Length;
+        }
+
+        private int GetDistinctCharacterCount(string line)
+        {
+            var characters = line.ToCharArray();
+            var distinctCharacters = characters.Distinct();
+            return distinctCharacters.Count();
         }
     }
 }
